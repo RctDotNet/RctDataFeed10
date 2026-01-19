@@ -1,0 +1,44 @@
+<div class="adnheader" style="background-color: @BackgroundColor;
+                           color: @Color;
+                           font-size: @FontSizeRem rem;">
+    <div class="adnheader-image">
+        <img src="@ImageUrl" alt="@ImageAltText" style="height:48px;" />
+    </div>
+    <div class="adnheader-title-container">
+        <div class="adnheader-title" style="font-size: 2rem;">
+            @Title
+        </div>
+        <div class="adnheader-subtitle" style="font-size: 0.7rem;">
+            @SubTitle
+        </div>
+    </div>
+
+    <div class="adnheader-body">
+        @ChildContent
+    </div>
+</div>
+@code {
+    [Parameter]
+    public string BackgroundColor { get; set; } = "white";
+
+    [Parameter]
+    public string Title { get; set; } = "Header Title";
+
+    [Parameter]
+    public string SubTitle { get; set; } = "Header SubTitle";
+
+    [Parameter]
+    public string? ImageUrl { get; set; }
+
+    [Parameter]
+    public string? ImageAltText { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public string Color { get; set; } = "black";
+
+    [Parameter]
+    public double FontSizeRem { get; set; } = 2;
+} 

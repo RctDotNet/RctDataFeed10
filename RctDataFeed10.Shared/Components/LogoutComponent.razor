@@ -1,0 +1,11 @@
+@inject RctDataFeed10.Shared.Services.IPlatformAuthService PlatformAuthService
+
+<button @onclick="Logout">Log out</button>
+
+@code
+{
+    private async Task Logout()
+    {
+        await PlatformAuthService.SignOutAndNavigateAsync();
+    }
+}

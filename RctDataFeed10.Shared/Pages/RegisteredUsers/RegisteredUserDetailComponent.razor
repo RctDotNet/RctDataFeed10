@@ -1,0 +1,12 @@
+@code {
+    [Parameter]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter]
+    public string Value { get; set; } = string.Empty;
+}
+
+<div class="flex-item">
+    <FluentLabel Style="width:100px;" Typo="Typography.Subject">@Label:</FluentLabel>
+    <FluentLabel Style="color:firebrick;" Typo="Typography.Body">@Value</FluentLabel>
+</div>

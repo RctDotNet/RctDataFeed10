@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="RctDataFeed10.Data/RctDataFeed10.Data.csproj" />
+  <Project Path="RctDataFeed10.Shared/RctDataFeed10.Shared.csproj" />
+  <Project Path="RctDataFeed10.Web/RctDataFeed10.Web.csproj" />
+  <Project Path="RctDataFeed10/RctDataFeed10.csproj" />
+</Solution>

@@ -1,0 +1,24 @@
+﻿<div class="navmenu">
+    <input type="checkbox" title="Menu expand/collapse toggle" id="navmenu-toggle" class="navmenu-icon" />
+    <label for="navmenu-toggle" class="navmenu-icon"><FluentIcon Value="@(new Icons.Regular.Size20.Navigation())" Color="Color.Custom" CustomColor="#B22222" /></label>
+
+    <nav class="sitenav" aria-labelledby="main-menu">
+        <FluentNavMenu Id="main-menu" 
+                       Collapsible="true"
+                       Width="250" 
+                       Title="Navigation menu" 
+                       @bind-Expanded="expanded" 
+                       CustomToggle="true">
+            <FluentNavLink Href="/" Match="NavLinkMatch.All" Icon="@(new Icons.Regular.Size20.Home())" IconColor="Color.Custom" CustomColor="#B22222" Tooltip="Home">Home</FluentNavLink>
+            <FluentNavLink Href="/RegisteredUserAdd" Icon="@(new Icons.Regular.Size20.People())" IconColor="Color.Custom" CustomColor="#B22222" Tooltip="Register a user">Registrations</FluentNavLink>
+            <FluentNavLink Href="/RegisteredUsers" Icon="@(new Icons.Regular.Size20.People())" IconColor="Color.Custom" CustomColor="#B22222" Tooltip="Users">Users</FluentNavLink>
+            <FluentNavLink Href="/ExcludedLines" Icon="@(new Icons.Regular.Size20.Database())" IconColor="Color.Custom" CustomColor="#B22222" Tooltip="Product Line Exclusions">Exclusions</FluentNavLink>
+            <FluentNavLink Href="/reports" Icon="@(new Icons.Regular.Size20.Book())" IconColor="Color.Custom" CustomColor="#B22222" Tooltip="Reports">Reports</FluentNavLink>
+            <FluentNavLink Href="/users" Icon="@(new Icons.Regular.Size20.People())" IconColor="Color.Custom" CustomColor="#B22222" Tooltip="Manage Users">Users</FluentNavLink>
+        </FluentNavMenu>
+    </nav>
+</div>
+
+@code {
+    private bool expanded = false;
+}

@@ -1,0 +1,35 @@
+﻿@namespace RctDataFeed10.Web.Components
+
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <link rel="stylesheet" href="_content/RctDataFeed10.Shared/app.css" />
+    <link rel="stylesheet" href="_content/RctDataFeed10.Shared/RctDataFeed10.css" />
+    <link rel="stylesheet" href="RctDataFeed10.Web.styles.css" />
+    <link rel="icon" type="image/x-icon" href="_content/RctDataFeed10.Shared/favicon.ico" />
+    <HeadOutlet />
+</head>
+
+<body>
+    <RctDataFeed10.Shared.Routes @rendermode=InteractiveServer />
+    <script src="_framework/blazor.web.js"></script>
+    <script src="_content/Microsoft.FluentUI.AspNetCore.Components/Microsoft.FluentUI.AspNetCore.Components.lib.module.js" type="module" async></script>
+
+    <script>
+      function downloadFile(fileName, base64) {
+        const link = document.createElement('a');
+        link.href = `data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${base64}`;
+        link.download = fileName;
+        link.click();
+      }
+    </script>
+</body>
+
+</html>

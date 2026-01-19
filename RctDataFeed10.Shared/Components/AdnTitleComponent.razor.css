@@ -1,0 +1,10 @@
+﻿.header-view {
+	margin: 0px 0px 10px 0px;
+	padding-top: 2px;
+	height: 32px;
+	display: flex;
+	justify-content: center;
+	justify-items: center;
+	border-bottom: 1px solid lightgray;
+	border-radius: 6px 6px 0px 0px;
+}

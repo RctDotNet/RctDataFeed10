@@ -1,0 +1,98 @@
+@page "/UserView/{id:Guid}"
+
+@inject IDataFeedUserService DataFeedUserService
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+
+@using RctDataFeed10.Data.Models.Foundations.DataFeedUsers
+@using RctDataFeed10.Data.Services.Foundations.DataFeedUsers
+
+@code {
+    [Parameter] public string? id { get; set; }
+
+    private string cardTitle = "Data Feed User";
+
+    private DataFeedUser user = new()
+    {
+        Id = Guid.Empty,
+        UserId = Guid.Empty,
+        Displayname = string.Empty,
+        Email = string.Empty,
+        Role = "user"
+    };
+
+    private ResizeListener resizeListener = null!;
+    private double windowWidth;
+    private double windowHeight;
+    private string cardHeight = "500px";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!string.IsNullOrEmpty(id))
+        {
+            user = await DataFeedUserService.GetDataFeedUserByIdAsync(Guid.Parse(id)) ?? new DataFeedUser
+            {
+                Id = Guid.Parse(id),
+                UserId = Guid.Parse(id),
+                Displayname = "",
+                Email = "",
+                Role = "user"
+            };
+        }
+        else
+        {
+            NavigationManager.NavigateTo("/Users");
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            resizeListener = new ResizeListener(JSRuntime);
+            resizeListener.OnResized += OnResized;
+            StateHasChanged();
+        }
+    }
+
+    private async void OnResized(object? sender, BrowserWindowSize e)
+    {
+        windowWidth = e.Width;
+        windowHeight = e.Height;
+        cardHeight = $"{windowHeight - 103}px";
+        StateHasChanged();
+    }
+
+    private void CloseView() => NavigationManager.NavigateTo("/Users");
+
+    public async ValueTask DisposeAsync()
+    {
+        if (resizeListener is not null)
+        {
+            resizeListener.OnResized -= OnResized;
+            await resizeListener.DisposeAsync();
+        }
+    }
+}
+
+<div class="card-view">
+ <FluentCard Height="@cardHeight">
+   <AdnTitleComponent Title="@cardTitle" />
+   <div style="margin-left:15px;">
+     <DataFeedUserDetailComponent Label="Id" Value="@user.Id.ToString()" />
+     <DataFeedUserDetailComponent Label="UserId" Value="@user.UserId.ToString()" />
+     <DataFeedUserDetailComponent Label="Display Name" Value="@user.Displayname" />
+     <DataFeedUserDetailComponent Label="Email" Value="@user.Email" />
+     <DataFeedUserDetailComponent Label="Role" Value="@user.Role" />
+
+     <div style="padding-left: 0; padding-right:15px; margin-top:15px;">
+        <FluentButton OnClick="@CloseView"
+                      BackgroundColor="firebrick"
+                      Color="white"
+                      style="width:100%; font-size:1.05rem;">
+          Close
+        </FluentButton>
+     </div>
+   </div>
+ </FluentCard>
+</div>

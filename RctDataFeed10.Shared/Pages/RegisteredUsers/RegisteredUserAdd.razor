@@ -1,0 +1,419 @@
+@page "/RegisteredUserAdd"
+
+@inject NavigationManager NavigationManager
+@inject IDialogService DialogService
+@inject IJSRuntime JSRuntime
+
+@inject ICustomerService CustomerService
+@inject IRegisteredUserService RegisteredUserService
+@inject IStatusService StatusService
+
+@using RctDataFeed10.Data.Models.Foundations.Customers
+@using RctDataFeed10.Data.Services.Foundations.Customers
+@using RctDataFeed10.Data.Models.Foundations.RegisteredUsers
+@using RctDataFeed10.Data.Services.Foundations.RegisteredUsers
+@using RctDataFeed10.Data.Services.Foundations.Statuses
+@using RctDataFeed10.Data.Models.Foundations.Statuses
+
+@using System.Linq.Expressions
+
+<PageTitle>Add User</PageTitle>
+
+<AdnEditComponent Model="registeredUser" FormName="User" TModel="RegisteredUser" OnValidSubmit="HandleValidSubmit">
+
+    <div class="card-view">
+        <FluentCard Style="padding: 2px;" Height="@cardHeight">
+            <AdnTitleComponent Title=@cardTitle />
+
+        @if (string.IsNullOrEmpty(accountNumber))
+            {
+            <div class="flex-row">
+                <FluentTextField Id="AccountNumber"
+                                 Name="AccountNumber"
+                                 @bind-Value="customerSelection"
+                                 Appearance="FluentInputAppearance.Outline"
+                                 Style="color: firebrick; width: 90%; margin-left: calc(5% - 2px); height: 32px; font-size: 1.2rem;"
+                                 Placeholder="Enter Account Number or Name"
+                                 Required />
+
+                <FluentButton Id="Reference"
+                              Appearance="Appearance.Stealth"
+                              Style="width: 20px;"
+                              Title="Account Number"
+                              OnClick="@SelectCustomer"
+                              IconStart="@(new Icons.Regular.Size28.Search())"
+                              Color="firebrick">
+                </FluentButton>
+            </div>
+
+                <div style="margin-left: 1px;">
+                    <FluentDataGrid Items="@selectedCustomers.AsQueryable()"
+                                    TGridItem="CustomerView"
+                                    Pagination="@pagination">
+
+                        <PropertyColumn Property="@(c => c.BranchCode.Substring(0,1) + c.PriceLevel + " " + c.AccountNumber)"
+                                        Title="Account#"
+                                        Width="128px" />
+
+                        <TemplateColumn Title="Registered Name" Width="195px">
+                          @if (context is CustomerView customer)
+                          {
+                              <div title="@customer.RegisteredName">
+                                  @customer.RegisteredName
+                              </div>
+                          }
+                        </TemplateColumn>
+
+                        <TemplateColumn>
+                            <FluentButton Title="Select"
+                                          IconEnd="@(new Icons.Regular.Size24.Checkmark())"
+                                          OnClick="@(() => SelectCustomerForRegistration(context))"
+                                          Style="width: 30px;align-items:normal;margin-top: -9px;" />
+                        </TemplateColumn>
+                    </FluentDataGrid>
+                </div>
+
+                <FluentPaginator State="@pagination" />
+            }
+
+            @if (!string.IsNullOrEmpty(accountNumber))
+            {
+                <div class="card-view" style="background-color: transparent;">
+                    <FluentCard Style="padding: 5px; margin-left: 5px;" Height="@formHeight" Width="95%">
+                      <FluentStack Orientation="Orientation.Vertical">
+                        <div class="flex-item" style="margin-top: 2px; margin-left: 4px;">
+                            <FluentLabel Typo="Typography.H5">User ID:</FluentLabel>
+                        </div>
+
+                        <div class="flex-item">
+                            <FluentLabel Style="color:Black; padding-left: 2px;" Typo="Typography.Subject"> @registeredUser.ID</FluentLabel>
+                        </div>
+                        
+                        <FluentSpacer Width="1" />
+
+                        <div class="flex-item">
+                            <FluentLabel Style="width:100px;" Typo="Typography.Subject">Account#:</FluentLabel>
+                            <FluentLabel Style="color:darkslategray; padding-left: 5px;" Typo="Typography.Subject"> @registeredUser.AccountNumber</FluentLabel>
+                        </div>
+
+                        <div class="flex-item">
+                            <FluentLabel Style="width:100px;" Typo="Typography.Subject">Customer:</FluentLabel>
+                            <FluentLabel Style="color:darkslategray; padding-left: 5px;" Typo="Typography.Subject"> @accountName</FluentLabel>
+                        </div>
+
+                        <div class="flex-item">
+                            <FluentLabel Style="width:100px;" Typo="Typography.Subject">Branch:</FluentLabel>
+                            <FluentLabel Style="color:darkslategray; padding-left: 5px;" Typo="Typography.Subject"> @registeredUser.Branch</FluentLabel>
+                        </div>
+
+                        <div class="flex-item">
+                            <FluentLabel Style="width:100px;" Typo="Typography.Subject">Level:</FluentLabel>
+                            <FluentLabel Style="color:darkslategray; padding-left: 5px;" Typo="Typography.Subject"> @registeredUser.Level</FluentLabel>
+                        </div>
+
+                        <div class="flex-item" style="margin-top: 10px;">
+                            <FluentLabel Style="width:100px;" Typo="Typography.Subject">Contact:</FluentLabel>
+                            <FluentTextField Id="Contact"
+                                             Name="Contact"
+                                             @bind-Value="registeredUser.Contact"
+                                             Appearance="FluentInputAppearance.Filled"
+                                             Size="28"
+                                             Style="color: firebrick"
+                                             Placeholder="Contact Name"
+                                             Required />
+                            <FluentValidationMessage For="@(() => registeredUser.Contact)" />
+                        </div>
+
+                        <div class="flex-item">
+                            <FluentLabel Style="width:100px;" Typo="Typography.Subject">Email:</FluentLabel>
+                            <FluentTextField Id="Email"
+                                             Name="Email"
+                                             TextFieldType="TextFieldType.Email"
+                                             @bind-Value="registeredUser.Email"
+                                             Appearance="FluentInputAppearance.Filled"
+                                             Size="28"
+                                             Style="color: firebrick"
+                                             Placeholder="Email address"
+                                             Required />
+                            <FluentValidationMessage For="@(() => registeredUser.Email)" />
+                        </div>
+
+                        <FluentSpacer Width="1" />
+
+                        <div class="flex-item">
+                            <FluentLabel Style="width:100px;" Typo="Typography.Subject">Mobile:</FluentLabel>
+                            <FluentTextField Id="Mobile"
+                                             Name="Mobile"
+                                             TextFieldType="TextFieldType.Tel"
+                                             Maxlength="10"
+                                             @bind-Value="registeredUser.Mobile"
+                                             Appearance="FluentInputAppearance.Filled"
+                                             Size="28"
+                                             Style="color: firebrick"
+                                             Placeholder="Mobile phone"
+                                             Required />
+                            <FluentValidationMessage For="@(() => registeredUser.Mobile)" />
+                        </div>
+
+                        <div class="flex-item" style="margin-left: .2rem ;margin-top: 1.5rem; margin-bottom: .5rem;">
+                            <FluentLabel Typo="Typography.Subject" Style="color: grey">
+                                Show Qty for the following branches
+                            </FluentLabel>
+                        </div>
+
+                        <FluentStack Orientation="Orientation.Horizontal"
+                                     HorizontalGap="30"
+                                     VerticalGap="1"
+                                     Width="90">
+                            <FluentStack Orientation="Orientation.Vertical"
+                                         HorizontalAlignment="HorizontalAlignment.Center"
+                                         Width="20">
+                                <FluentLabel Style="height: 1rem; margin-bottom: -5px;">JHB</FluentLabel>
+                                <FluentCheckbox @bind-Value="@registeredUser.IsJHB" />
+                            </FluentStack>
+                            <FluentStack Orientation="Orientation.Vertical"
+                                         HorizontalAlignment="HorizontalAlignment.Center"
+                                         Width="20">
+                                <FluentLabel Style="height: 1rem; margin-bottom: -5px;">CPT</FluentLabel>
+                                <FluentCheckbox @bind-Value="@registeredUser.IsCPT" />
+                            </FluentStack>
+                            <FluentStack Orientation="Orientation.Vertical"
+                                         HorizontalAlignment="HorizontalAlignment.Center"
+                                         Width="20">
+                                <FluentLabel Style="height: 1rem; margin-bottom: -5px;">DBN</FluentLabel>
+                                <FluentCheckbox @bind-Value="@registeredUser.IsDBN" />
+                            </FluentStack>
+                            <FluentStack Orientation="Orientation.Vertical"
+                                         HorizontalAlignment="HorizontalAlignment.Center"
+                                         Width="20">
+                                <FluentLabel Style="height: 1rem; margin-bottom: -5px;">PLZ</FluentLabel>
+                                <FluentCheckbox @bind-Value="@registeredUser.IsPLZ" />
+                            </FluentStack>
+                            <FluentStack Orientation="Orientation.Vertical"
+                                         HorizontalAlignment="HorizontalAlignment.Center"
+                                         Width="20">
+                                <FluentLabel Style="height: 1rem; margin-bottom: -5px;">BLM</FluentLabel>
+                                <FluentCheckbox @bind-Value="@registeredUser.IsBLM" />
+                            </FluentStack>
+                        </FluentStack>
+
+                        <FluentSpacer Width="10" />
+                        <AdnButtonSaveComponent HandleClose="HandleClose" />
+                        </FluentStack>
+                    </FluentCard>
+                </div>
+            }
+        </FluentCard>
+    </div>
+
+</AdnEditComponent>
+
+@code {
+    private string cardTitle = "Register Customer";
+    int itemsPerPage = 10;
+    PaginationState pagination = new PaginationState { ItemsPerPage = 10 };
+
+    private RegisteredUser registeredUser = new RegisteredUser
+    {
+        ID = Guid.NewGuid(),
+        AccountNumber = "",
+        Branch = "",
+        Level = "",
+        Contact = "",
+        Email = "",
+        Mobile = "",
+        Status = "",
+        CreatedBy = "DotNetDev",
+        ModifiedBy = "DotNetDev"
+    };
+
+    private string? selectedCustomer = string.Empty;
+    private string? accountNumber = string.Empty;
+    private string? accountName = string.Empty;
+    private string? dismiss = string.Empty;
+    private string customerSelection = string.Empty;
+
+    private List<CustomerView> selectedCustomers = new List<CustomerView>();
+
+    private ResizeListener resizeListener = null!;
+    private double windowWidth;
+    private double windowHeight;
+    private string cardHeight = "500px";
+    private string formHeight = "300px";
+
+    private async Task ChangeItemsPerPage(int items)
+    {
+        await pagination.SetItemsPerPageAsync(items);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        accountNumber = string.Empty;
+
+        await ChangeItemsPerPage(itemsPerPage);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Initialize ResizeListener after first render so JSRuntime is available
+            resizeListener = new ResizeListener(JSRuntime);
+            resizeListener.OnResized += OnResized;
+
+            StateHasChanged();
+        }
+    }
+
+    private async void OnResized(object? sender, BrowserWindowSize e)
+    {
+        windowWidth = e.Width;
+        windowHeight = e.Height;
+        cardHeight = $"{windowHeight - 103}px";
+        formHeight = $"{windowHeight - 208}px";
+
+        if (int.TryParse(cardHeight.Replace("px", ""), out int height))
+        {
+            itemsPerPage = height / 44;
+        }
+        else
+        {
+            itemsPerPage = 10;
+        }
+
+        await ChangeItemsPerPage(itemsPerPage);
+        StateHasChanged();
+    }
+
+    private void HandleCancel()
+    {
+        NavigationManager.NavigateTo("/RegisteredUserAdd");
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        if (string.IsNullOrEmpty(accountNumber))
+        {
+            return;
+        }
+        try
+        {
+            await RegisteredUserService.AddRegisteredUserAsync(registeredUser);
+            customerSelection = string.Empty;
+        }
+        catch (Exception)
+        {
+            customerSelection = "PROBLEM:- User not added. Please try again.";
+        }
+        finally
+        {
+            accountNumber = string.Empty;
+            selectedCustomers = new();
+            NavigationManager.NavigateTo("/RegisteredUserAdd");
+        }
+    }
+
+    private async Task SelectCustomer()
+    {
+        try
+        {
+            var customers = await CustomerService.GetCustomersByNameAsync(customerSelection);
+            var statuses = await StatusService.GetAllStatusesAsync();
+            var registeredUsers = await RegisteredUserService.GetAllRegisteredUsersAsync();
+
+            var existingAccountNumbers = registeredUsers
+                .Select(ru => ru.AccountNumber)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var customerList = customers
+                .AsEnumerable()
+                .Where(c => !existingAccountNumbers.Contains(c.AccountNumber))
+                .ToList();
+
+            var selected = customerList
+                .Select(c =>
+                {
+                    var status = statuses.FirstOrDefault(s => s.Id == c.StatusId);
+                    string statusDescription = status != null ? status.Description : "Not Found";
+                    return new CustomerView
+                    {
+                        AccountNumber = c.AccountNumber,
+                        RegisteredName = c.RegisteredName,
+                        BranchCode = c.BranchCode,
+                        PriceLevel = c.PriceLevel,
+                        Status = statusDescription
+                    };
+                })
+                .ToList();
+
+            selectedCustomers = selected;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message, ex.InnerException);
+        }
+
+        if (!selectedCustomers.Any())
+        {
+            customerSelection = customerSelection + " (Customer not found / already registered )";
+            accountNumber = string.Empty;
+        }
+    }
+
+    private void SelectCustomerForRegistration(CustomerView customer)
+    {
+        accountNumber = customer.AccountNumber;
+        accountName = customer.RegisteredName;
+
+        registeredUser = new RegisteredUser
+        {
+            ID = Guid.NewGuid(),
+            AccountNumber = customer.AccountNumber,
+            Branch = customer.BranchCode,
+            Level = customer.PriceLevel,
+            Status = customer.Status,
+            CreatedBy = "AlanM",
+            ModifiedBy = "AlanM",
+            DateCreated = DateTime.Now,
+            DateModified = DateTime.Now,
+            Contact = "",
+            Email = "",
+            Mobile = ""
+        };
+
+        if (customer.BranchCode == "JHB") registeredUser.IsJHB = true;
+        if (customer.BranchCode == "CPT") registeredUser.IsCPT = true;
+        if (customer.BranchCode == "DBN") registeredUser.IsDBN = true;
+        if (customer.BranchCode == "PLZ") registeredUser.IsPLZ = true;
+        if (customer.BranchCode == "BLM") registeredUser.IsBLM = true;
+    }
+
+    private void HandleClose()
+    {
+        accountNumber = string.Empty;
+        NavigationManager.NavigateTo("/RegisteredUserAdd");
+    }
+
+    private void OnDismiss()
+    {
+        dismiss = "Tooltip dismissed!";
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (resizeListener is not null)
+        {
+            resizeListener.OnResized -= OnResized;
+            await resizeListener.DisposeAsync();
+        }
+    }
+
+    public class CustomerView
+    {
+        public required string AccountNumber { get; set; }
+        public required string RegisteredName { get; set; }
+        public required string BranchCode { get; set; }
+        public required string PriceLevel { get; set; }
+        public required string Status { get; set; }
+    }
+}

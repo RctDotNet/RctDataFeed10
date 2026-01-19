@@ -1,0 +1,11 @@
+@inject RctDataFeed10.Shared.Services.IPlatformAuthService PlatformAuthService
+
+<button @onclick="Login">Log in</button>
+
+@code
+{
+    private async Task Login()
+    {
+        await PlatformAuthService.NavigateToSignInAsync();
+    }
+}

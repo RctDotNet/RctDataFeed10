@@ -1,0 +1,26 @@
+@typeparam TModel
+
+<EditForm Model="Model"
+          Enhance="true"
+          method="post"
+          OnValidSubmit="OnValidSubmit"
+          FormName="FormName">
+    <DataAnnotationsValidator />
+    <FluentValidationSummary />
+    @ChildContent
+</EditForm>
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public TModel Model { get; set; } = default!;
+
+    [Parameter]
+    public string FormName { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback OnValidSubmit { get; set; }
+}
+

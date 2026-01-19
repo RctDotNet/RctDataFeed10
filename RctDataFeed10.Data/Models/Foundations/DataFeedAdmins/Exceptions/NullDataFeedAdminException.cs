@@ -1,0 +1,15 @@
+// ---------------------------------------------------------------
+// Copyright (c) Alan Michas
+// Developed using the Standard Framework
+// ---------------------------------------------------------------
+
+using Xeptions;
+
+namespace RctDataFeed10.Data.Models.Foundations.DataFeedAdmins.Exceptions;
+
+public class NullDataFeedAdminException : Xeption
+{
+    public NullDataFeedAdminException(string message)
+        : base(message)
+    { }
+}

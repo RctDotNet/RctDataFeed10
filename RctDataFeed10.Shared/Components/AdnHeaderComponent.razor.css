@@ -1,0 +1,58 @@
+﻿.adnheader {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0;
+  width: 100%;
+  height: 55px;
+  font-family: "Avenir Regular", "Segoe UI", sans-serif;
+  font-weight: 200;
+  background-color: lightgrey;
+}
+
+.adnheader-title-container {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+}
+
+.adnheader-title {
+    margin-top: 10px;
+    padding-left: 20px;
+}
+
+.adnheader-subtitle {
+    margin-top: 4px;
+    padding-left: 20px;
+}
+
+.adnheader-image {
+    margin-left: -15px;
+    height: 55px;
+}
+
+    .adnheader-image img {
+        padding-top: 4px;
+    }
+
+.adnheader-body {
+    align-items: center;
+    padding-top: 15px;
+}
+
+.adnheader-gutters {
+  margin: 0rem;
+}
+
+@media (max-width: 600px) {
+  .adnheader-gutters {
+    margin: 0rem;
+  }
+
+  .header-gutters {
+    margin: 0rem ;
+  }
+}
+
+

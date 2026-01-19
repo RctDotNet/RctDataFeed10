@@ -1,0 +1,174 @@
+@page "/UserEdit/{id:Guid}"
+
+@inject NavigationManager NavigationManager
+@inject IDialogService DialogService
+@inject IJSRuntime JSRuntime
+@inject IDataFeedUserService DataFeedUserService
+@inject IDataFeedAdminService DataFeedAdminService
+
+@using RctDataFeed10.Data.Models.Foundations.DataFeedUsers
+@using RctDataFeed10.Data.Models.Foundations.DataFeedAdmins
+@using RctDataFeed10.Data.Services.Foundations.DataFeedAdmins
+@using RctDataFeed10.Data.Services.Foundations.DataFeedUsers
+
+@code {
+    [Parameter] public string? id { get; set; }
+
+    private string cardTitle = "Edit Data Feed User";
+    private DataFeedUser user = new()
+    {
+        Id = Guid.Empty,
+        UserId = Guid.Empty,
+        Displayname = string.Empty,
+        Email = string.Empty,
+        Role = "user"
+    };
+    private string selectedRole = "user";
+    private readonly List<string> roles = new() { "user", "admin" };
+    private string message = string.Empty;
+
+    private ResizeListener resizeListener = null!;
+    private double windowWidth;
+    private double windowHeight;
+    private string cardHeight = "500px";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.IsNullOrEmpty(id))
+        {
+            NavigationManager.NavigateTo("/Users");
+            return;
+        }
+
+        var maybe = await DataFeedUserService.GetDataFeedUserByIdAsync(Guid.Parse(id));
+        user = maybe ?? new DataFeedUser { Id = Guid.Parse(id), UserId = Guid.Parse(id), Displayname = "", Email = "", Role = "user" };
+        selectedRole = user.Role;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            resizeListener = new ResizeListener(JSRuntime);
+            resizeListener.OnResized += OnResized;
+            StateHasChanged();
+        }
+    }
+
+    private async void OnResized(object? sender, BrowserWindowSize e)
+    {
+        windowWidth = e.Width;
+        windowHeight = e.Height;
+        cardHeight = $"{windowHeight - 103}px";
+        StateHasChanged();
+    }
+
+    private async Task SaveAsync()
+    {
+        user.Role = selectedRole;
+
+        try
+        {
+            await DataFeedUserService.ModifyDataFeedUserAsync(user);
+
+            if (user.Role.Equals("admin", StringComparison.OrdinalIgnoreCase))
+            {
+                var admins = await DataFeedAdminService.GetAllDataFeedAdminsAsync();
+                bool exists = admins.Any(a =>
+                    a.Id == user.UserId ||
+                    string.Equals(a.AdminUser, user.Displayname, StringComparison.OrdinalIgnoreCase));
+
+                if (!exists)
+                {
+                    var admin = new DataFeedAdmin
+                    {
+                        Id = user.UserId,
+                        AdminUser = user.Displayname
+                    };
+                    await DataFeedAdminService.AddDataFeedAdminAsync(admin);
+                }
+            }
+
+            NavigationManager.NavigateTo("/Users");
+        }
+        catch (Exception ex)
+        {
+            message = $"Save failed: {ex.Message}";
+        }
+    }
+
+    private void Cancel() => NavigationManager.NavigateTo("/Users");
+
+    public async ValueTask DisposeAsync()
+    {
+        if (resizeListener is not null)
+        {
+            resizeListener.OnResized -= OnResized;
+            await resizeListener.DisposeAsync();
+        }
+    }
+}
+
+<div class="card-view">
+ <FluentCard Height="@cardHeight">
+  <AdnTitleComponent Title="@cardTitle" />
+
+  <FluentStack Orientation="Orientation.Vertical" VerticalGap="8" Style="margin-left:15px; margin-right:15px;">
+    <FluentLabel Typo="Typography.Subject">User Id:</FluentLabel>
+    <FluentLabel Typo="Typography.Subject" style="color:darkslategray;">@user.Id</FluentLabel>
+
+    <div class="flex-item">
+      <FluentLabel Style="width:110px;" Typo="Typography.Subject">Display Name:</FluentLabel>
+      <FluentTextField Id="Displayname"
+                       @bind-Value="user.Displayname"
+                       Appearance="FluentInputAppearance.Filled"
+                       Size="28"
+                       Style="color: firebrick"
+                       Placeholder="Display name"
+                       Required />
+    </div>
+
+    <div class="flex-item">
+      <FluentLabel Style="width:110px;" Typo="Typography.Subject">Email:</FluentLabel>
+      <FluentTextField Id="Email"
+                       TextFieldType="TextFieldType.Email"
+                       @bind-Value="user.Email"
+                       Appearance="FluentInputAppearance.Filled"
+                       Size="28"
+                       Style="color: firebrick"
+                       Placeholder="Email address"
+                       Required />
+    </div>
+
+    <div class="flex-item">
+      <FluentLabel Style="width:110px;" Typo="Typography.Subject">Role:</FluentLabel>
+      <FluentCombobox Id="RoleSelect"
+                      Items="@roles"
+                      @bind-SelectedOption="selectedRole"
+                      Height="110px" />
+    </div>
+
+    <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="10">
+      <FluentButton Title="Save"
+                    OnClick="@SaveAsync"
+                    BackgroundColor="firebrick"
+                    Color="white"
+                    style="min-width:120px; font-size:1.05rem;">
+        Save
+      </FluentButton>
+      <FluentButton Title="Cancel"
+                    OnClick="@Cancel"
+                    BackgroundColor="lightgray"
+                    Color="firebrick"
+                    style="min-width:120px; font-size:1.05rem;">
+        Cancel
+      </FluentButton>
+    </FluentStack>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <FluentLabel Style="color:firebrick;">@message</FluentLabel>
+    }
+  </FluentStack>
+ </FluentCard>
+</div>

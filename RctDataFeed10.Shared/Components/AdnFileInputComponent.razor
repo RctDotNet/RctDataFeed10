@@ -1,0 +1,12 @@
+@using Microsoft.AspNetCore.Components.Forms
+
+<div class="custom-file-input-wrapper">
+    <label class="custom-file-label" for="@InputId">Choose File</label>
+    <InputFile id="@InputId" style="display: none;" OnChange="@OnChange" />
+</div>
+
+@code {
+    [Parameter] public EventCallback<InputFileChangeEventArgs> OnChange { get; set; }
+
+    private string InputId { get; } = $"input_{Guid.NewGuid()}";
+}

@@ -1,0 +1,155 @@
+@page "/RegisteredUserView/{id:Guid}"
+
+@inject IRegisteredUserService RegisteredUserService
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+
+@using RctDataFeed10.Data.Models
+@using RctDataFeed10.Data.Models.Foundations.RegisteredUsers
+@using RctDataFeed10.Data.Services.Foundations.RegisteredUsers
+
+<div class="card-view">
+
+    <FluentCard Height="@cardHeight">
+        <AdnTitleComponent Title=@cardTitle />
+
+        <div style="margin-left: 15px;">
+
+            <FluentLabel Typo="Typography.Subject">User Id:</FluentLabel>
+            <div class="flex-row">
+                <FluentLabel Typo="Typography.Subject" style="color:darkslategray; padding-top: 1px;">@user.ID</FluentLabel>
+            </div>
+
+            <div class="flex-row">
+                <FluentLabel Style="width: 75px;" Typo="Typography.Subject">Account:</FluentLabel>
+                <FluentLabel Typo="Typography.Subject" style="color:darkslategray; padding-top: 1px;">@user.AccountNumber</FluentLabel>
+            </div>
+            <div class="flex-row">
+                <FluentLabel Style="width: 75px;" Typo="Typography.Subject">Branch:</FluentLabel>
+                <FluentLabel Typo="Typography.Subject" style="color:darkslategray; padding-top: 1px;">@user.Branch</FluentLabel>
+            </div>
+            <div class="flex-row">
+                <FluentLabel Style="width: 75px;" Typo="Typography.Subject">Level:</FluentLabel>
+                <FluentLabel Typo="Typography.Subject" style="color:darkslategray; padding-top: 1px;">@user.Level</FluentLabel>
+            </div>
+            <div class="flex-row">
+                <FluentLabel Style="width: 75px;" Typo="Typography.Subject">Contact:</FluentLabel>
+                <FluentLabel Typo="Typography.Subject" style="color:darkslategray; padding-top: 1px;">@user.Contact</FluentLabel>
+            </div>
+            <div class="flex-row">
+                <FluentLabel Style="width: 75px;" Typo="Typography.Subject">Email:</FluentLabel>
+                <FluentLabel Typo="Typography.Subject" style="color:darkslategray; padding-top: 1px;">@user.Email</FluentLabel>
+            </div>
+            <div class="flex-row">
+                <FluentLabel Style="width: 75px;" Typo="Typography.Subject">Phone:</FluentLabel>
+                <FluentLabel Typo="Typography.Subject" style="color:darkslategray; padding-top: 1px;">@user.Mobile</FluentLabel>
+            </div>
+            <div class="flex-row">
+                <FluentLabel Style="width: 75px;" Typo="Typography.Subject">User:</FluentLabel>
+                <FluentLabel Typo="Typography.Subject" style="color:darkslategray; padding-top: 1px;">@user.CreatedBy</FluentLabel>
+            </div>
+
+            <div class="flex-row">
+                <FluentLabel Style="width: 75px;" Typo="Typography.Subject">Date:</FluentLabel>
+                <FluentLabel Typo="Typography.Subject" style="color:darkslategray; padding-top: 1px;">
+                    @user.DateModified.ToString("dd-MM-yyyy")
+                </FluentLabel>
+            </div>
+
+            <FluentStack Orientation="Orientation.Horizontal"
+                         HorizontalGap="10">
+                @if (user.IsJHB)
+                {
+                    <RegisteredUserComponent IsActive="true" Label="JHB" />
+                }
+                @if (user.IsCPT)
+                {
+                    <RegisteredUserComponent IsActive="true" Label="CPT" />
+                }
+                @if (user.IsDBN)
+                {
+                    <RegisteredUserComponent IsActive="true" Label="DBN" />
+                }
+                @if (user.IsPLZ)
+                {
+                    <RegisteredUserComponent IsActive="true" Label="PLZ" />
+                }
+                @if (user.IsBLM)
+                {
+                    <RegisteredUserComponent IsActive="true" Label="BLM" />
+                }
+            </FluentStack>
+        </div>
+
+        <div style="padding-left: 15px; padding-right: 15px;">
+            <FluentButton Id="RecordFilter"
+                          OnClick="@CloseView"
+                          BackgroundColor="firebrick"
+                          Color="white"
+                          style="width: 100%; font-size: 1.1rem; margin-top: 1.5rem;">
+                Close
+            </FluentButton>
+        </div>
+
+    </FluentCard>
+</div>
+
+@code {
+    [Parameter]
+    public string? id { get; set; }
+
+    private string cardTitle = "Registered User";
+
+    private RegisteredUser user = new RegisteredUser();
+
+    private ResizeListener resizeListener = null!;
+    private double windowWidth;
+    private double windowHeight;
+    private string cardHeight = "500px";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!string.IsNullOrEmpty(id))
+        {
+            user = await RegisteredUserService.GetRegisteredUserByIdAsync(Guid.Parse(id)) ?? new RegisteredUser();
+        }
+        else
+        {
+            NavigationManager.NavigateTo("/RegisteredUsers");
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            resizeListener = new ResizeListener(JSRuntime);
+            resizeListener.OnResized += OnResized;
+
+            StateHasChanged();
+        }
+    }
+
+    private async void OnResized(object? sender, BrowserWindowSize e)
+    {
+        windowWidth = e.Width;
+        windowHeight = e.Height;
+        cardHeight = $"{windowHeight - 103}px";
+        StateHasChanged();
+    }
+
+    private void CloseView()
+    {
+        NavigationManager.NavigateTo("/RegisteredUsers");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (resizeListener is not null)
+        {
+            resizeListener.OnResized -= OnResized;
+            await resizeListener.DisposeAsync();
+        }
+    }
+
+}

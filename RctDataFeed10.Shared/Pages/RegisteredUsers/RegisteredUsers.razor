@@ -1,0 +1,425 @@
+@page "/RegisteredUsers"
+
+@inject RctDataFeed10.Shared.Services.IGetCurrentUserService CurrentUserService
+@inject RctDataFeed10.Shared.Services.IPlatformAuthService PlatformAuthService
+
+@inject NavigationManager NavigationManager
+@inject IDialogService DialogService
+@inject IJSRuntime JSRuntime
+@inject IFileDownloadService FileDownloadService
+
+@inject IRegisteredUserViewService RegisteredUserViewService
+@inject ExcelExportService ExcelExportService
+
+@using RctDataFeed10.Data.Models.Views
+@using RctDataFeed10.Data.Services.Settings
+@using RctDataFeed10.Data.Services.Views
+@using System.Linq.Expressions
+@using Microsoft.AspNetCore.Components.Web
+
+@if (filtered == null)
+{
+    if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <FluentCard Style="padding:12px; background-color:mistyrose; margin:8px;">
+            <FluentLabel Typo="Typography.H6" Style="color:firebrick;">@errorMessage</FluentLabel>
+            <FluentButton Title="Retry"
+                          IconStart="@(new Icons.Regular.Size16.ArrowClockwise())"
+                          OnClick="@Reload"
+                          BackgroundColor="lightgrey"
+                          Color="firebrick"
+                          Style="margin-top:8px;" />
+        </FluentCard>
+    }
+    else
+    {
+        <p>Loading...</p>
+    }
+}
+else
+{
+<div class="flex-item" style="height:35px; display:flex; align-items:center; gap:6px;">
+  <!-- Left group -->
+  <div style="display:flex; gap:6px; align-items:center;">
+    <FluentButton Id="UserAdd"
+                  Title="Add User"
+                  IconStart="@(new Icons.Regular.Size16.Add())"
+                  OnClick="@AddUser"
+                  BackgroundColor="lightgrey"
+                  Color="firebrick" />
+    <FluentButton Id="RegisteredUserFilter"
+                  Title="Apply Filter"
+                  IconStart="@(new Icons.Regular.Size16.Filter())"
+                  OnClick="@ShowFilterDialog"
+                  BackgroundColor="lightgrey"
+                  Color="firebrick" />
+    <FluentButton Id="ExcelExport"
+                  Title="Excel Export"
+                  IconStart="@(new Icons.Regular.Size16.Table())"
+                  OnClick="@Export"
+                  BackgroundColor="lightgrey"
+                  Color="firebrick" />
+  </div>
+
+  <div style="flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:6px;">
+    <FluentTextField Id="Search"
+                     Name="Search"
+                     Style="flex:1 1 auto; min-width:0;"
+                     Appearance="FluentInputAppearance.Filled"
+                     Placeholder="Search"
+                     @bind-Value="@searchText"
+                     @onkeydown="HandleSearchKeyDown" />
+  </div>
+
+  <div style="display:flex; gap:6px; align-items:center;">
+    @if (isButtonVisible)
+    {
+        <button class="record-button" @onclick="ClearSelected">
+            <span class="text-left">@selected</span>
+            <span class="text-right">X</span>
+        </button>
+    }
+
+    <FluentButton Id="btnClearSearch"
+                  Title="Clear Search"
+                  IconEnd="@(new Icons.Regular.Size16.Dismiss())"
+                  OnClick="@ClearSearch"
+                  BackgroundColor="lightgray"
+                  Color="firebrick" />
+
+    <FluentButton Id="btnSearch"
+                  Title="Search"
+                  IconEnd="@(new Icons.Regular.Size16.Search())"
+                  OnClick="@PerformSearch"
+                  BackgroundColor="lightgrey"
+                  Color="firebrick" />
+  </div>
+</div>
+
+<FluentDialog @ref="filterDialog"
+              @bind-Hidden="@Hidden" aria-label="Filter"
+              Modal=@_modal
+              TrapFocus=@_trapFocus
+              PreventScroll=@_preventScroll
+              @ondialogdismiss=OnDismiss>
+
+    <FluentDialogHeader Visible="false" />
+
+    <FluentLabel Style="color:firebrick;align-content: center;margin-bottom: 5px;"
+                 Typo="Typography.Subject">
+        Filter RegisteredUsers
+    </FluentLabel>
+
+    <FluentCombobox Id="Select Branch"
+                    Label="Select Branch"
+                    Placeholder="Select branch"
+                    Items="@branches"
+                    ValueChanged="OnBranchChanged"
+                    @bind-SelectedOption="@selectedBranch"
+                    Height="200px" />
+
+    <FluentButton Title="Close"
+                  Appearance="Appearance.Accent"
+                  Autofocus="true"
+                  onclick="CloseFilterDialog">
+        Close
+    </FluentButton>
+
+</FluentDialog>
+
+<div class="card-view">
+  <FluentCard Style="padding: 2px; overflow-y: auto;" Height="@cardHeight">
+
+    <AdnTitleComponent Title=@cardTitle />
+
+    @if (windowWidth > 768)
+    {
+      <FluentDataGrid Items="@filtered.AsQueryable()"
+                      TGridItem="RegisteredUserView"
+                      Pagination="@pagination">
+        <PropertyColumn Property="@(p => p.AccountNumber)" Title="Acc#" Sortable="true" />
+        <PropertyColumn Property="@(p => p.RegisteredName)" Title="Name" Sortable="true" />
+        <PropertyColumn Property="@(p => p.Branch)" Title="B" Sortable="true" />
+        <PropertyColumn Property="@(p => p.Level)" Title="L" Sortable="true" Width="20px" />
+        <PropertyColumn Property="@(p => p.Contact)" Title="Contact" Sortable="true" />
+        <PropertyColumn Property="@(p => p.Email)" Title="Email" Sortable="true" />
+        <PropertyColumn Property="@(p => p.Mobile)" Title="Phone" Sortable="true" />
+        <PropertyColumn Property="@(p => p.Status)" Title="Status" Sortable="true" />
+        <TemplateColumn class="data-grid-row">
+            <RegisteredUserActionComponent UserId="context.ID"
+                                  OnView="ViewRegisteredUser"
+                                  OnEdit="EditRegisteredUser"
+                                  OnDelete="DeleteRegisteredUser" />
+        </TemplateColumn>
+      </FluentDataGrid>
+
+      <FluentPaginator State="@pagination" />
+    }
+    else
+    {
+      @foreach (var record in filtered)
+      {
+        <FluentStack Orientation="Orientation.Vertical" VerticalGap="5">
+          <div class="card-item">
+            <FluentCard Style="height:auto;background-color: floralwhite; padding: 4px 6px 4px 4px;">
+              <div class="p-4">
+                <FluentStack Orientation="Orientation.Vertical" VerticalGap="5">
+                  <div class="flex-end">
+                    <RegisteredUserActionComponent 
+                      UserId="@record.ID"
+                      OnView="ViewRegisteredUser"
+                      OnEdit="EditRegisteredUser"
+                      OnDelete="DeleteRegisteredUser"/>
+                  </div>
+                  <RegisteredUserDetailComponent Label="Account#" Value="@record.AccountNumber" />
+                  <RegisteredUserDetailComponent Label="Name" Value="@record.RegisteredName" />
+                  <RegisteredUserDetailComponent Label="Branch" Value="@record.Branch" />
+                  <RegisteredUserDetailComponent Label="Level" Value="@record.Level" />
+                  <RegisteredUserDetailComponent Label="Contact" Value="@record.Contact" />
+                  <RegisteredUserDetailComponent Label="Email" Value="@record.Email" />
+                  <RegisteredUserDetailComponent Label="Phone" Value="@record.Mobile" />
+                  <RegisteredUserDetailComponent Label="Status" Value="@record.Status" />
+                </FluentStack>
+              </div>
+            </FluentCard>
+          </div>
+        </FluentStack>
+      }
+    }
+  </FluentCard>
+</div>
+}
+@code {
+    private string cardTitle = "Registered Users";
+    int itemsPerPage = 10;
+    PaginationState pagination = new PaginationState { ItemsPerPage = 10 };
+
+    private string fileName = string.Empty;
+    private string result = string.Empty;
+
+    private List<RegisteredUserView> registeredUsers = new();
+    private List<RegisteredUserView>? filtered = null;
+
+    private string errorMessage = string.Empty;
+
+    private MemoryStream memoryStream = new MemoryStream();
+    // private FluentInputFile? uploadStream = default!;
+
+    private List<string> branches = new();
+
+    private string? selected = string.Empty;
+    private string? selectedBranch = string.Empty;
+    private string searchText = string.Empty;
+    private bool isButtonVisible = false;
+
+    private FluentDialog? filterDialog;
+    private bool _trapFocus = true;
+    private bool _modal = true;
+    private bool _preventScroll = true;
+    private bool Hidden { get; set; } = true;
+    private string dismiss = string.Empty;
+
+    private ResizeListener resizeListener = null!;
+    private double windowWidth;
+    private double windowHeight;
+    private string cardHeight = "500px";
+
+    protected override async Task OnInitializedAsync() =>
+        await LoadRegisteredUsersAsync();
+
+    private async Task LoadRegisteredUsersAsync()
+    {
+        errorMessage = string.Empty;
+
+        try
+        {
+            registeredUsers = (await RegisteredUserViewService.GetAllRegisteredUsersViewAsync())
+                .OrderBy(f => f.Branch)
+                .ThenBy(f => f.Level)
+                .ThenBy(f => f.AccountNumber)
+                .ToList();
+
+            filtered = registeredUsers;
+
+            branches = registeredUsers
+                .Select(a => a.Branch)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error loading registered users: {ex.Message}";
+            filtered = null;
+        }
+
+        await ChangeItemsPerPage(itemsPerPage);
+        StateHasChanged();
+    }
+
+    private async Task Reload()
+    {
+        filtered = null;
+        await LoadRegisteredUsersAsync();
+    }
+
+    private async Task ChangeItemsPerPage(int items) =>
+        await pagination.SetItemsPerPageAsync(items);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            resizeListener = new ResizeListener(JSRuntime);
+            resizeListener.OnResized += OnResized;
+            StateHasChanged();
+        }
+    }
+
+    private void HandleFileChange(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        var extension = Path.GetExtension(file.Name);
+
+        if (extension != ".xlsx")
+        {
+            result = "The file must be an Excel workbook.";
+            return;
+        }
+
+        fileName = file.Name;
+    }
+
+    private async void Export()
+    {
+        var stream = await ExcelExportService.GenerateRegisteredUsersExcelAsync();
+
+        var today = DateTime.Today.ToString("yyyy-MM-dd");
+        fileName = $"RegisteredUsers {today}.xlsx";
+
+        if (stream is MemoryStream ms)
+        {
+            memoryStream = ms;
+            var base64 = Convert.ToBase64String(memoryStream.ToArray());
+            await JSRuntime.InvokeVoidAsync("downloadFile", fileName, base64);
+        }
+        else
+        {
+            result = "The returned stream is not a MemoryStream.";
+            throw new InvalidCastException("The returned stream is not a MemoryStream.");
+        }
+
+        StateHasChanged();
+    }
+
+    private Task AddUser()
+    {
+        NavigationManager.NavigateTo("/RegisteredUserAdd");
+        return Task.CompletedTask;
+    }
+
+    private void ViewRegisteredUser(Guid id) =>
+        NavigationManager.NavigateTo($"/RegisteredUserView/{id}");
+
+    private void EditRegisteredUser(Guid id) =>
+        NavigationManager.NavigateTo($"/RegisteredUserEdit/{id}");
+
+    private void DeleteRegisteredUser(Guid id) =>
+        NavigationManager.NavigateTo($"/RegisteredUserDelete/{id}");
+
+    private async void OnResized(object? sender, BrowserWindowSize e)
+    {
+        windowWidth = e.Width;
+        windowHeight = e.Height;
+        cardHeight = $"{windowHeight - 145}px";
+
+        if (int.TryParse(cardHeight.Replace("px", ""), out int height))
+        {
+            itemsPerPage = height / 44;
+        }
+        else
+        {
+            itemsPerPage = 10;
+        }
+
+        await ChangeItemsPerPage(itemsPerPage);
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (resizeListener is not null)
+        {
+            resizeListener.OnResized -= OnResized;
+            await resizeListener.DisposeAsync();
+        }
+    }
+
+    private void OnBranchChanged(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return;
+
+        filtered = registeredUsers.Where(a => string.Equals(a.Branch, value, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(f => f.Branch)
+                .ThenBy(f => f.Level)
+                .ThenBy(f => f.AccountNumber)
+                .ToList();
+
+        filterDialog!.Hide();
+        selected = value;
+        selectedBranch = value;
+        isButtonVisible = !string.IsNullOrEmpty(selected);
+        StateHasChanged();
+    }
+
+    private void ClearSelected()
+    {
+        selected = string.Empty;
+        selectedBranch = null;
+        isButtonVisible = false;
+        filtered = registeredUsers;
+        StateHasChanged();
+    }
+
+    private void ShowFilterDialog() => filterDialog!.Show();
+    private void CloseFilterDialog() => filterDialog!.Hide();
+
+    private void PerformSearch()
+    {
+        var query = (searchText ?? string.Empty).Trim();
+
+        filtered = string.IsNullOrWhiteSpace(query)
+            ? registeredUsers
+            : registeredUsers.Where(a =>
+                    (a.AccountNumber ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                    (a.Branch ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                    (a.Email ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                    (a.Mobile ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                    (a.RegisteredName ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                    (a.Status ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(f => f.Branch)
+                .ThenBy(f => f.Level)
+                .ThenBy(f => f.Contact)
+                .ToList();
+
+        selected = string.Empty;
+        StateHasChanged();
+    }
+
+    private void ClearSearch()
+    {
+        searchText = string.Empty;
+        filtered = registeredUsers;
+        StateHasChanged();
+    }
+
+    private void OnDismiss() => dismiss = "Tooltip dismissed!";
+
+    private async Task HandleSearchKeyDown(KeyboardEventArgs e)
+    {
+        if (e?.Key == "Enter")
+        {
+            PerformSearch();
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+}

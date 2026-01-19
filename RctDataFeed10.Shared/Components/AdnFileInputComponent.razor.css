@@ -1,0 +1,20 @@
+﻿.custom-file-input {
+	display: none;
+}
+
+.custom-file-label {
+	display: inline-block;
+	padding: 10px 20px;
+	background-color: lightgrey;
+	color: firebrick;
+	border: 1px solid firebrick;
+	border-radius: 5px;
+	cursor: pointer;
+	margin-left: 10px;
+	margin-top: 10px;
+}
+
+	.custom-file-label:hover {
+		background-color: firebrick;
+		color: white;
+	}

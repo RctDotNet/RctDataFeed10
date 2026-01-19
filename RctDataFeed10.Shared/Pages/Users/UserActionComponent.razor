@@ -1,0 +1,19 @@
+@code {
+    [Parameter] public Guid UserId { get; set; }
+    [Parameter] public EventCallback<Guid> OnView { get; set; }
+    [Parameter] public EventCallback<Guid> OnEdit { get; set; }
+    [Parameter] public EventCallback<Guid> OnDelete { get; set; }
+}
+
+<FluentButton IconStart="@(new Icons.Regular.Size16.BookOpen())"
+              OnClick="@(() => OnView.InvokeAsync(UserId))"
+              Title="View user"
+              BackgroundColor="floralwhite" />
+<FluentButton Title="Edit user"
+              IconStart="@(new Icons.Regular.Size16.Edit())"
+              OnClick="@(() => OnEdit.InvokeAsync(UserId))"
+              BackgroundColor="floralwhite" />
+<FluentButton IconStart="@(new Icons.Regular.Size16.Delete())"
+              Title="Delete user"
+              OnClick="@(() => OnDelete.InvokeAsync(UserId))"
+              BackgroundColor="floralwhite" />

@@ -1,0 +1,21 @@
+<div class="flex-row">
+    <FluentButton Type="ButtonType.Submit"
+                  BackgroundColor="Green"
+                  Color="White">
+        Save
+    </FluentButton>
+
+    <FluentSpacer Width="50" />
+
+    <FluentButton BackgroundColor="Red"
+                  Color="White"
+                  OnClick="@HandleClose">
+        Cancel
+    </FluentButton>
+</div>
+
+@code {
+    [Parameter]
+    public EventCallback HandleClose { get; set; }
+}
+

@@ -1,0 +1,222 @@
+@page "/RegisteredUserEdit/{id:Guid}"
+
+@inject IRegisteredUserService RegisteredUserService
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+
+@using RctDataFeed10.Data.Models.Foundations.RegisteredUsers
+@using RctDataFeed10.Data.Services.Foundations.RegisteredUsers
+@using Microsoft.AspNetCore.Components.Web
+
+<div class="card-view">
+ <FluentCard Height="@cardHeight">
+ <AdnTitleComponent Title=@cardTitle />
+
+ <div style="margin-left:15px; margin-right:15px;">
+ <FluentStack Orientation="Orientation.Vertical" VerticalGap="8">
+ <FluentLabel Typo="Typography.Subject">User Id:</FluentLabel>
+ <FluentLabel Typo="Typography.Subject" style="color:darkslategray; padding-top:1px;">@user.ID</FluentLabel>
+
+ <div class="flex-row">
+ <FluentLabel Style="width:75px;" Typo="Typography.Subject">Account:</FluentLabel>
+ <FluentLabel Typo="Typography.Subject" style="color:darkslategray; padding-top:1px;">@user.AccountNumber</FluentLabel>
+ </div>
+ <div class="flex-row">
+ <FluentLabel Style="width:75px;" Typo="Typography.Subject">Branch:</FluentLabel>
+ <FluentLabel Typo="Typography.Subject" style="color:darkslategray; padding-top:1px;">@user.Branch</FluentLabel>
+ </div>
+ <div class="flex-row">
+ <FluentLabel Style="width:75px;" Typo="Typography.Subject">Level:</FluentLabel>
+ <FluentLabel Typo="Typography.Subject" style="color:darkslategray; padding-top:1px;">@user.Level</FluentLabel>
+ </div>
+
+ <FluentSpacer Width="8" />
+
+ <div class="flex-item">
+ <FluentLabel Style="width:100px;" Typo="Typography.Subject">Contact:</FluentLabel>
+ <FluentTextField Id="Contact"
+ Name="Contact"
+ @bind-Value="user.Contact"
+ Appearance="FluentInputAppearance.Filled"
+ Size="28"
+ Style="color: firebrick"
+ Placeholder="Contact Name" />
+ </div>
+
+ <div class="flex-item">
+ <FluentLabel Style="width:100px;" Typo="Typography.Subject">Email:</FluentLabel>
+ <FluentTextField Id="Email"
+ Name="Email"
+ TextFieldType="TextFieldType.Email"
+ @bind-Value="user.Email"
+ Appearance="FluentInputAppearance.Filled"
+ Size="28"
+ Style="color: firebrick"
+ Placeholder="Email address" />
+ </div>
+
+ <div class="flex-item">
+ <FluentLabel Style="width:100px;" Typo="Typography.Subject">Mobile:</FluentLabel>
+ <FluentTextField Id="Mobile"
+ Name="Mobile"
+ TextFieldType="TextFieldType.Tel"
+ Maxlength="10"
+ @bind-Value="user.Mobile"
+ Appearance="FluentInputAppearance.Filled"
+ Size="28"
+ Style="color: firebrick"
+ Placeholder="Mobile phone" />
+ </div>
+
+ <FluentSpacer Width="8" />
+
+ <FluentLabel Typo="Typography.Subject" Style="color: grey">
+ Branch visibility
+ </FluentLabel>
+
+ <FluentStack Orientation="Orientation.Horizontal"
+ HorizontalGap="30"
+ VerticalGap="1"
+ Width="90">
+ <FluentStack Orientation="Orientation.Vertical"
+ HorizontalAlignment="HorizontalAlignment.Center"
+ Width="20">
+ <FluentLabel Style="height:1rem; margin-bottom: -5px;">All</FluentLabel>
+ <FluentCheckbox Value="@user.IsAll" ValueChanged="@OnAllChanged" />
+ </FluentStack>
+ <FluentStack Orientation="Orientation.Vertical"
+ HorizontalAlignment="HorizontalAlignment.Center"
+ Width="20">
+ <FluentLabel Style="height:1rem; margin-bottom: -5px;">JHB</FluentLabel>
+ <FluentCheckbox @bind-Value="user.IsJHB" />
+ </FluentStack>
+ <FluentStack Orientation="Orientation.Vertical"
+ HorizontalAlignment="HorizontalAlignment.Center"
+ Width="20">
+ <FluentLabel Style="height:1rem; margin-bottom: -5px;">CPT</FluentLabel>
+ <FluentCheckbox @bind-Value="user.IsCPT" />
+ </FluentStack>
+ <FluentStack Orientation="Orientation.Vertical"
+ HorizontalAlignment="HorizontalAlignment.Center"
+ Width="20">
+ <FluentLabel Style="height:1rem; margin-bottom: -5px;">DBN</FluentLabel>
+ <FluentCheckbox @bind-Value="user.IsDBN" />
+ </FluentStack>
+ <FluentStack Orientation="Orientation.Vertical"
+ HorizontalAlignment="HorizontalAlignment.Center"
+ Width="20">
+ <FluentLabel Style="height:1rem; margin-bottom: -5px;">PLZ</FluentLabel>
+ <FluentCheckbox @bind-Value="user.IsPLZ" />
+ </FluentStack>
+ <FluentStack Orientation="Orientation.Vertical"
+ HorizontalAlignment="HorizontalAlignment.Center"
+ Width="20">
+ <FluentLabel Style="height:1rem; margin-bottom: -5px;">BLM</FluentLabel>
+ <FluentCheckbox @bind-Value="user.IsBLM" />
+ </FluentStack>
+ </FluentStack>
+
+ <FluentSpacer Width="10" />
+
+ <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="10">
+ <FluentButton Id="btnSave"
+ Title="Save"
+ OnClick="@SaveAsync"
+ BackgroundColor="firebrick"
+ Color="white"
+ style="min-width:120px; font-size:1.05rem;">
+ Save
+ </FluentButton>
+ <FluentButton Id="btnCancel"
+ Title="Cancel"
+ OnClick="@Cancel"
+ BackgroundColor="lightgray"
+ Color="firebrick"
+ style="min-width:120px; font-size:1.05rem;">
+ Cancel
+ </FluentButton>
+ </FluentStack>
+ </FluentStack>
+ </div>
+ </FluentCard>
+</div>
+
+@code {
+ [Parameter]
+ public string? id { get; set; }
+
+ private string cardTitle = "Edit Registered User";
+
+ private RegisteredUser user = new RegisteredUser();
+
+ private ResizeListener resizeListener = null!;
+ private double windowWidth;
+ private double windowHeight;
+ private string cardHeight = "500px";
+
+ protected override async Task OnInitializedAsync()
+ {
+ if (!string.IsNullOrEmpty(id))
+ {
+ var maybeUser = await RegisteredUserService.GetRegisteredUserByIdAsync(Guid.Parse(id));
+ user = maybeUser ?? new RegisteredUser();
+ }
+ else
+ {
+ NavigationManager.NavigateTo("/RegisteredUsers");
+ }
+ }
+
+ protected override async Task OnAfterRenderAsync(bool firstRender)
+ {
+ if (firstRender)
+ {
+ resizeListener = new ResizeListener(JSRuntime);
+ resizeListener.OnResized += OnResized;
+
+ StateHasChanged();
+ }
+ }
+
+ private async void OnResized(object? sender, BrowserWindowSize e)
+ {
+ windowWidth = e.Width;
+ windowHeight = e.Height;
+ cardHeight = $"{windowHeight -103}px";
+ StateHasChanged();
+ }
+
+ private async Task OnAllChanged(bool value)
+ {
+ user.IsAll = value;
+ if (value)
+ {
+ user.IsJHB = true;
+ user.IsCPT = true;
+ user.IsDBN = true;
+ user.IsPLZ = true;
+ user.IsBLM = true;
+ }
+ await InvokeAsync(StateHasChanged);
+ }
+
+ private async Task SaveAsync()
+ {
+ await RegisteredUserService.ModifyRegisteredUserAsync(user);
+ NavigationManager.NavigateTo("/RegisteredUsers");
+ }
+
+ private void Cancel()
+ {
+ NavigationManager.NavigateTo("/RegisteredUsers");
+ }
+
+ public async ValueTask DisposeAsync()
+ {
+ if (resizeListener is not null)
+ {
+ resizeListener.OnResized -= OnResized;
+ await resizeListener.DisposeAsync();
+ }
+ }
+}

@@ -1,0 +1,204 @@
+﻿@page "/ExcludedLines"
+
+@using RctDataFeed10.Data.Models.Foundations.ProductLines
+@using RctDataFeed10.Data.Models.Foundations.ProductLinesToExcludes
+@inject RctDataFeed10.Data.Services.Foundations.ProductLines.IProductLineService ProductLineService
+@inject RctDataFeed10.Data.Services.Foundations.ProductLinesToExcludes.IProductLinesToExcludeService ProductLinesToExcludeService
+@inject NavigationManager Navigation
+
+<div class="card-view">
+    <FluentCard Style="padding:8px;">
+        <FluentStack Orientation="Orientation.Vertical" VerticalGap="10">
+            <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="10" VerticalAlignment="VerticalAlignment.Center">
+                <FluentButton Title="Home" IconStart="@(new Icons.Regular.Size20.Home())" OnClick="@GoHome" BackgroundColor="lightgray" Color="firebrick">
+                    Home
+                </FluentButton>
+                <FluentLabel Typo="Typography.H5" Style="color: firebrick;">Manage Product Lines To Exclude</FluentLabel>
+            </FluentStack>
+
+            <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="10" Width="100%">
+                <FluentCard Style="flex:1; padding:10px; overflow-y:auto;" Height="65vh">
+                    <FluentStack Orientation="Orientation.Vertical" VerticalGap="6" Style="height:100%;">
+                        <FluentLabel Typo="Typography.H5" Style="background-color: darkgray; color: #B22222;" Color="@Color.Custom" CustomColor="#B22222">Remove from List</FluentLabel>
+                        <div style="height:100%;">
+                            @if (excludedLines is null)
+                            {
+                                <p>Loading...</p>
+                            }
+                            else if (excludedLines.Count == 0)
+                            {
+                                <FluentLabel Typo="Typography.Body">No excluded product lines.</FluentLabel>
+                            }
+                            else
+                            {
+                                @foreach (var item in excludedLines.OrderBy(x => x.Description, StringComparer.OrdinalIgnoreCase))
+                                {
+                                    var isHighlighted = string.Equals(item.Description, lastAddedExcludeDesc, StringComparison.OrdinalIgnoreCase);
+                                    <div class="row" style='@($"display:flex; align-items:center; padding:4px; {(isHighlighted ? "background-color: lightgray;" : string.Empty)}")'>
+                                        <FluentCheckbox Value="false" ValueChanged="@(v => OnExcludedToggled(item, v))" />
+                                        <FluentLabel Style="margin-left:8px;">@item.Description</FluentLabel>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    </FluentStack>
+                </FluentCard>
+
+                <FluentCard Style="flex:1; padding:10px; overflow-y:auto;" Height="65vh">
+                    <FluentStack Orientation="Orientation.Vertical" VerticalGap="6" Style="height:100%;">
+                        <FluentLabel Typo="Typography.H5" Style="color: firebrick;">Add to Excluded</FluentLabel>
+
+                        <div style="height:100%;">
+                            @if (availableDescriptions is null)
+                            {
+                                <p>Loading...</p>
+                            }
+                            else if (availableDescriptions.Count == 0)
+                            {
+                                <FluentLabel Typo="Typography.Body">No available product lines.</FluentLabel>
+                            }
+                            else
+                            {
+                                @foreach (var desc in availableDescriptions.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+                                {
+                                    var isHighlighted = string.Equals(desc, lastAddedAvailableDesc, StringComparison.OrdinalIgnoreCase);
+                                    <div class="row" style='@($"display:flex; align-items:center; padding:4px; {(isHighlighted ? "background-color: lightgray;" : string.Empty)}")'>
+                                        <FluentCheckbox Value="false" ValueChanged="@(v => OnAvailableToggled(desc, v))" />
+                                        <FluentLabel Style="margin-left:8px;">@desc</FluentLabel>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    </FluentStack>
+                </FluentCard>
+            </FluentStack>
+
+            @if (!string.IsNullOrWhiteSpace(error))
+            {
+                <FluentLabel Typo="Typography.Body" Style="color:crimson">@error</FluentLabel>
+            }
+        </FluentStack>
+    </FluentCard>
+</div>
+
+@code {
+    private List<ProductLinesToExclude> excludedLines = new();
+    private List<string> availableDescriptions = new();
+
+    private string? lastAddedExcludeDesc; 
+    private string? lastAddedAvailableDesc; 
+    private string error = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadListsAsync();
+    }
+
+    private async Task LoadListsAsync()
+    {
+        error = string.Empty;
+        try
+        {
+            var excludesQuery = await ProductLinesToExcludeService.GetAllProductLinesToExcludesAsync();
+            excludedLines = excludesQuery.ToList();
+
+            var allLinesQuery = await ProductLineService.GetAllProductLinesAsync();
+            var allDescriptions = allLinesQuery
+            .Select(pl => pl.Description ?? string.Empty)
+            .Where(d => !string.IsNullOrWhiteSpace(d))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+            var excludedDescriptions = excludedLines
+            .Select(e => e.Description)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            availableDescriptions = allDescriptions
+            .Where(d => !excludedDescriptions.Contains(d))
+            .ToList();
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        StateHasChanged();
+    }
+
+    private async Task OnExcludedToggled(ProductLinesToExclude item, bool isChecked)
+    {
+        if (!isChecked) return;
+
+        try
+        {
+            await ProductLinesToExcludeService.RemoveProductLinesToExcludeByIdAsync(item.Id);
+
+            excludedLines.RemoveAll(e => string.Equals(e.Description, item.Description, StringComparison.OrdinalIgnoreCase));
+            if (!availableDescriptions.Contains(item.Description, StringComparer.OrdinalIgnoreCase))
+            {
+                availableDescriptions.Add(item.Description);
+            }
+
+            lastAddedAvailableDesc = item.Description;
+            lastAddedExcludeDesc = null;
+
+            availableDescriptions = availableDescriptions
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+            excludedLines = excludedLines
+            .DistinctBy(x => x.Description, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(x => x.Description, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task OnAvailableToggled(string description, bool isChecked)
+    {
+        if (!isChecked) return;
+
+        try
+        {
+            if (excludedLines.Any(e => string.Equals(e.Description, description, StringComparison.OrdinalIgnoreCase)))
+            {
+                return;
+            }
+
+            var newItem = new ProductLinesToExclude
+            {
+                Id = Guid.NewGuid(),
+                Description = description
+            };
+
+            var saved = await ProductLinesToExcludeService.AddProductLinesToExcludeAsync(newItem);
+
+            excludedLines.Add(saved);
+            availableDescriptions.RemoveAll(d => string.Equals(d, description, StringComparison.OrdinalIgnoreCase));
+
+            lastAddedExcludeDesc = description;
+            lastAddedAvailableDesc = null;
+
+            availableDescriptions = availableDescriptions
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+            excludedLines = excludedLines
+            .DistinctBy(x => x.Description, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(x => x.Description, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private void GoHome()
+    {
+        Navigation.NavigateTo("/");
+    }
+}

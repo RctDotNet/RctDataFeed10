@@ -1,0 +1,18 @@
+@page "/junk"
+@layout LoginLayout
+@using RctDataFeed10.Shared.Layout
+
+@inject NavigationManager NavigationManager
+
+<div class="login-container">
+    <img src="/images/rectronlogo.png" alt="Rectron Logo" class="login-logo" />
+    <button @onclick="PerformLogin" class="login-button">Login</button>
+</div>
+
+@code {
+    private void PerformLogin()
+    {
+        // Set logged-in indicator (to be implemented later)
+        NavigationManager.NavigateTo("/home");
+    }
+}

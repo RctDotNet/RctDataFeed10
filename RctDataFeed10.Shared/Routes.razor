@@ -1,0 +1,60 @@
+﻿@using RctDataFeed10.Shared.Layout
+@using Microsoft.AspNetCore.Components.Authorization
+@inject RctDataFeed10.Shared.Services.IPlatformAuthService PlatformAuthService
+
+<FluentDialogProvider />
+
+<Router AppAssembly="@typeof(MainLayout).Assembly">
+    <Found Context="routeData">
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="@typeof(MainLayout)">
+            <NotAuthorized>
+                @if (context.User?.Identity?.IsAuthenticated != true)
+                {
+                    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:200px;gap:16px;padding:20px;">
+                        <FluentLabel Typo="Typography.H5" Style="color:firebrick;">
+                            Access Denied
+                        </FluentLabel>
+                        <FluentLabel Typo="Typography.Body">
+                            You need to sign in to access this page.
+                        </FluentLabel>
+                        <FluentButton BackgroundColor="firebrick"
+                                      Color="white"
+                                      OnClick="@HandleSignIn">
+                            Sign In
+                        </FluentButton>
+                    </div>
+                }
+                else
+                {
+                    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:200px;gap:16px;padding:20px;">
+                        <FluentLabel Typo="Typography.H5" Style="color:firebrick;">
+                            Access Denied
+                        </FluentLabel>
+                        <FluentLabel Typo="Typography.Body">
+                            You do not have permission to access this page.
+                        </FluentLabel>
+                    </div>
+                }
+            </NotAuthorized>
+            <Authorizing>
+                <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:200px;gap:16px;">
+                    <FluentProgressRing Size="ProgressRingSize.Medium" />
+                    <FluentLabel Typo="Typography.Body">Checking authorization...</FluentLabel>
+                </div>
+            </Authorizing>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <LayoutView Layout="@typeof(MainLayout)">
+            <p>Sorry, there's nothing at this address.</p>
+        </LayoutView>
+    </NotFound>
+</Router>
+
+@code {
+    private async Task HandleSignIn()
+    {
+        await PlatformAuthService.NavigateToSignInAsync();
+    }
+}

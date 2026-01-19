@@ -1,0 +1,223 @@
+@page "/Users"
+
+@inject RctDataFeed10.Shared.Services.IGetCurrentUserService CurrentUserService
+@inject RctDataFeed10.Shared.Services.IPlatformAuthService PlatformAuthService
+
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+@inject IFileDownloadService FileDownloadService
+@inject IDataFeedUserService DataFeedUserService
+
+@using RctDataFeed10.Data.Models.Foundations.DataFeedUsers
+@using Microsoft.AspNetCore.Components.Web
+@using RctDataFeed10.Data.Services.Foundations.DataFeedUsers
+
+@if (filtered == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+<div class="flex-item" style="height:35px; display:flex; align-items:center; gap:6px;">
+  <div style="display:flex; gap:6px; align-items:center;">
+    <FluentButton Id="UserAdd"
+                  Title="Add User"
+                  IconStart="@(new Icons.Regular.Size16.Add())"
+                  OnClick="@AddUser"
+                  BackgroundColor="lightgrey"
+                  Color="firebrick" />
+  </div>
+
+  <div style="flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:6px;">
+    <FluentTextField Id="Search"
+                     Name="Search"
+                     Style="flex:1 1 auto; min-width:0;"
+                     Appearance="FluentInputAppearance.Filled"
+                     Placeholder="Search"
+                     @bind-Value="@searchText"
+                     @onkeydown="HandleSearchKeyDown" />
+  </div>
+
+  <div style="display:flex; gap:6px; align-items:center;">
+    <FluentButton Id="btnClearSearch"
+                  Title="Clear Search"
+                  IconEnd="@(new Icons.Regular.Size16.Dismiss())"
+                  OnClick="@ClearSearch"
+                  BackgroundColor="lightgray"
+                  Color="firebrick" />
+
+    <FluentButton Id="btnSearch"
+                  Title="Search"
+                  IconEnd="@(new Icons.Regular.Size16.Search())"
+                  OnClick="@PerformSearch"
+                  BackgroundColor="lightgrey"
+                  Color="firebrick" />
+  </div>
+</div>
+
+<div class="card-view">
+  <FluentCard Style="padding:2px; overflow-y:auto;" Height="@cardHeight">
+    <AdnTitleComponent Title=@cardTitle />
+
+    @if (windowWidth > 768)
+    {
+      <FluentDataGrid Items="@filtered.AsQueryable()"
+                      TGridItem="DataFeedUser"
+                      Pagination="@pagination">
+
+        <PropertyColumn Property="@(u => u.Displayname)" Title="Display Name" Sortable="true" />
+        <PropertyColumn Property="@(u => u.Email)" Title="Email" Sortable="true" />
+        <PropertyColumn Property="@(u => u.Role)" Title="Role" Sortable="true" />
+
+        <TemplateColumn>
+          <UserActionComponent UserId="context.Id"
+                               OnView="ViewUser"
+                               OnEdit="EditUser"
+                               OnDelete="DeleteUser" />
+        </TemplateColumn>
+
+      </FluentDataGrid>
+      <FluentPaginator State="@pagination" />
+    }
+    else
+    {
+      @foreach (var u in filtered)
+      {
+        <FluentStack Orientation="Orientation.Vertical" VerticalGap="5">
+          <div class="card-item">
+            <FluentCard Style="height:auto;background-color: floralwhite; padding:4px 6px 4px 4px;">
+              <div class="p-4">
+                <FluentStack Orientation="Orientation.Vertical" VerticalGap="5">
+                  <div class="flex-end">
+                    <UserActionComponent UserId="@u.Id"
+                                         OnView="ViewUser"
+                                         OnEdit="EditUser"
+                                         OnDelete="DeleteUser" />
+                  </div>
+                  <DataFeedUserDetailComponent Label="Name" Value="@u.Displayname" />
+                  <DataFeedUserDetailComponent Label="Email" Value="@u.Email" />
+                  <DataFeedUserDetailComponent Label="Role" Value="@u.Role" />
+                </FluentStack>
+              </div>
+            </FluentCard>
+          </div>
+        </FluentStack>
+      }
+    }
+  </FluentCard>
+</div>
+}
+
+@code {
+    private string cardTitle = "Data Feed Users";
+    int itemsPerPage = 10;
+    PaginationState pagination = new PaginationState { ItemsPerPage = 10 };
+
+    private List<DataFeedUser> users = new();
+    private List<DataFeedUser>? filtered = null;
+
+    private string searchText = string.Empty;
+
+    private ResizeListener resizeListener = null!;
+    private double windowWidth;
+    private double windowHeight;
+    private string cardHeight = "500px";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            users = (await DataFeedUserService.GetAllDataFeedUsersAsync())
+                .OrderBy(u => u.Displayname)
+                .ToList();
+            filtered = users;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading users: {ex.Message}");
+        }
+
+        await ChangeItemsPerPage(itemsPerPage);
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            resizeListener = new ResizeListener(JSRuntime);
+            resizeListener.OnResized += OnResized;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ChangeItemsPerPage(int items) =>
+        await pagination.SetItemsPerPageAsync(items);
+
+    private void AddUser() => NavigationManager.NavigateTo("/UserAdd");
+    private void ViewUser(Guid id) => NavigationManager.NavigateTo($"/UserView/{id}");
+    private void EditUser(Guid id) => NavigationManager.NavigateTo($"/UserEdit/{id}");
+    private async void DeleteUser(Guid id)
+    {
+        await DataFeedUserService.RemoveDataFeedUserByIdAsync(id);
+        users = (await DataFeedUserService.GetAllDataFeedUsersAsync()).OrderBy(u => u.Displayname).ToList();
+        filtered = users;
+        StateHasChanged();
+    }
+
+    private async void OnResized(object? sender, BrowserWindowSize e)
+    {
+        windowWidth = e.Width;
+        windowHeight = e.Height;
+        cardHeight = $"{windowHeight - 145}px";
+
+        if (int.TryParse(cardHeight.Replace("px", ""), out int height))
+            itemsPerPage = Math.Max(5, height / 44);
+        else
+            itemsPerPage = 10;
+
+        await ChangeItemsPerPage(itemsPerPage);
+        StateHasChanged();
+    }
+
+    private void PerformSearch()
+    {
+        var query = (searchText ?? string.Empty).Trim();
+
+        filtered = string.IsNullOrWhiteSpace(query)
+            ? users
+            : users.Where(u =>
+                   (u.Displayname ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                   (u.Email ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                   (u.Role ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase))
+                   .OrderBy(u => u.Displayname)
+                   .ToList();
+
+        StateHasChanged();
+    }
+
+    private void ClearSearch()
+    {
+        searchText = string.Empty;
+        filtered = users;
+        StateHasChanged();
+    }
+
+    private async Task HandleSearchKeyDown(KeyboardEventArgs e)
+    {
+        if (e?.Key == "Enter")
+        {
+            PerformSearch();
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (resizeListener is not null)
+        {
+            resizeListener.OnResized -= OnResized;
+            await resizeListener.DisposeAsync();
+        }
+    }
+}

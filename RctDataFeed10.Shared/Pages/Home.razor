@@ -1,0 +1,137 @@
+﻿@page "/"
+@inject RctDataFeed10.Shared.Services.IGetCurrentUserService CurrentUserService
+@inject RctDataFeed10.Shared.Services.IPlatformAuthService PlatformAuthService
+@inject RctDataFeed10.Shared.Services.IUserBootstrapService? UserBootstrap
+@using Microsoft.AspNetCore.Components.Authorization
+
+<PageTitle>Rct DataFeed</PageTitle>
+
+@if (_redirecting)
+{
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:160px;gap:16px;">
+        <FluentProgressRing Size="ProgressRingSize.Medium" />
+        <FluentLabel Typo="Typography.Body">Redirecting to sign in...</FluentLabel>
+    </div>
+}
+else if (string.IsNullOrWhiteSpace(CurrentUserService.Current.DisplayName))
+{
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:160px;gap:16px;">
+        <FluentProgressRing Size="ProgressRingSize.Medium" />
+        <FluentLabel Typo="Typography.Body">Loading user...</FluentLabel>
+    </div>
+}
+else
+{
+    <div style="display:flex; align-items:center; padding:8px; gap:12px; border-bottom:1px solid lightgray;">
+        <div style="width:60px; display:flex; align-items:center; justify-content:flex-start;">
+            @if (CurrentUserService.Current.PhotoBytes is not null)
+            {
+                <img style="width:48px;height:48px;border-radius:50%;object-fit:cover;"
+                     src="data:@(CurrentUserService.Current.PhotoContentType ?? "image/jpeg");base64,@Convert.ToBase64String(CurrentUserService.Current.PhotoBytes)" />
+            }
+            else
+            {
+                <div style="width:48px;height:48px;border-radius:50%;background-color:lightgray;
+                            display:flex;align-items:center;justify-content:center;font-size:.8rem;">
+                    @CurrentUserService.Current.DisplayName.Substring(0,1).ToUpper()
+                </div>
+            }
+        </div>
+        <div style="flex:1; text-align:center;">
+            <FluentLabel Typo="Typography.H5" Style="color:firebrick;">
+                @CurrentUserService.Current.DisplayName
+            </FluentLabel>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:flex-end; gap:10px;">
+            <FluentButton Title="Sign Out"
+                          OnClick="@OnSignOutClicked"
+                          BackgroundColor="firebrick"
+                          Color="white"
+                          Style="height:32px;">
+                Sign Out
+            </FluentButton>
+        </div>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthStateTask { get; set; }
+    private bool _redirecting;
+    private bool _signInRequested;
+    private bool _populated;
+    private bool _bootstrapAttempted;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        if (AuthStateTask is not null)
+        {
+            var state = await AuthStateTask;
+            var principal = state.User;
+
+            if (principal.Identity?.IsAuthenticated == true)
+            {
+                // Fetch Graph profile & photo if not yet loaded
+                if (UserBootstrap != null && CurrentUserService.Current.PhotoBytes == null && !_bootstrapAttempted)
+                {
+                    _bootstrapAttempted = true;
+                    await UserBootstrap.EnsureUserLoadedAsync();
+                }
+
+                // Populate basic claims if still missing display name
+                if (!_populated && string.IsNullOrWhiteSpace(CurrentUserService.Current.DisplayName))
+                {
+                    PlatformAuthService.PopulateFromClaims(principal);
+                    _populated = true;
+                    _redirecting = false;
+                    StateHasChanged();
+                }
+
+                // If photo arrived later, re-render
+                if (CurrentUserService.Current.PhotoBytes != null)
+                {
+                    StateHasChanged();
+                }
+                return;
+            }
+
+            if (!_signInRequested && string.IsNullOrWhiteSpace(CurrentUserService.Current.DisplayName))
+            {
+                _redirecting = true;
+                _signInRequested = true;
+                StateHasChanged();
+                await PlatformAuthService.NavigateToSignInAsync();
+            }
+        }
+        else
+        {
+            // MAUI hybrid path unchanged
+            if (!_bootstrapAttempted && string.IsNullOrWhiteSpace(CurrentUserService.Current.DisplayName))
+            {
+                _bootstrapAttempted = true;
+                if (UserBootstrap != null)
+                {
+                    await UserBootstrap.EnsureUserLoadedAsync();
+                    if (!string.IsNullOrWhiteSpace(CurrentUserService.Current.DisplayName))
+                    {
+                        _redirecting = false;
+                        StateHasChanged();
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    private async Task OnSignOutClicked()
+    {
+        await PlatformAuthService.SignOutAndNavigateAsync();
+        _redirecting = true;
+        _signInRequested = false;
+        _populated = false;
+        _bootstrapAttempted = false;
+        CurrentUserService.Set(new CurrentUser());
+        StateHasChanged();
+    }
+}

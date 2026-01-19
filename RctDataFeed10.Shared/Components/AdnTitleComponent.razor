@@ -1,0 +1,18 @@
+﻿<div class="header-view" style="@($"background-color:{Background}")">
+    <FluentLabel Typo="Typography.H4"
+                 style="@($"color:{Foreground}")"
+                 Width="100">
+                 @Title
+    </FluentLabel>
+</div>
+
+@code {
+    [Parameter]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string Foreground { get; set; } = "black";
+
+    [Parameter]
+    public string Background { get; set; } = "lightgrey";
+}
